@@ -2,6 +2,10 @@
 
 Upgrade notes for every release, newest first. Which version to use for which Laravel version is listed in the [README](README.md).
 
+## Upgrade from 10.3.1 to 10.3.2 - BUG FIX
+
+Opening an email without attachments, on its page or through the API, caused a PHP deprecation notice: "explode(): Passing null to parameter #2 ($string) of type string is deprecated". PHP 9 would turn it into an error, and the page would fail. This is fixed ([#18](https://github.com/dmcbrn/laravel-email-database-log/issues/18)). No migrations; nothing to do when upgrading.
+
 ## Upgrade from 10.3.0 to 10.3.1 - MYSQL 8.4
 
 Fresh installs failed on MySQL 8.4: a 2019 migration created a foreign key from `email_log_events.messageId` to `email_log.messageId`, which MySQL 8.4 refuses because `email_log.messageId` has no unique index. That migration no longer creates the key, and the 2026 migration that removes it from existing databases now only drops it where it exists. In both cases, `email_log_events.messageId` keeps its index. Existing databases are not affected: they lost the key when they were upgraded to 6.0 or later. Nothing to do when upgrading.
