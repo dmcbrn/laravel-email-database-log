@@ -249,6 +249,10 @@ composer test
 
 Recent Composer versions refuse to install packages with known security advisories, which every Laravel 8 release has. To run the tests anyway, set `COMPOSER_NO_BLOCKING=1` and `COMPOSER_NO_SECURITY_BLOCKING=1` when running `composer update`.
 
+## Upgrade from 9.2.1 to 9.2.2 - BUG FIX
+
+Opening an email without attachments, on its page or through the API, caused a PHP deprecation notice: "explode(): Passing null to parameter #2 ($string) of type string is deprecated". PHP 9 would turn it into an error, and the page would fail. This is fixed ([#18](https://github.com/dmcbrn/laravel-email-database-log/issues/18)). No migrations; nothing to do when upgrading.
+
 ## Upgrade from 9.2.0 to 9.2.1 - MYSQL 8.4
 
 Fresh installs failed on MySQL 8.4: a 2019 migration created a foreign key from `email_log_events.messageId` to `email_log.messageId`, which MySQL 8.4 refuses because `email_log.messageId` has no unique index. That migration no longer creates the key, and the 2026 migration that removes it from existing databases now only drops it where it exists. In both cases, `email_log_events.messageId` keeps its index. Existing databases are not affected: they lost the key when they were upgraded to 6.0 or later. Nothing to do when upgrading.
