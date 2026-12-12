@@ -111,6 +111,13 @@ Config contains following parameters:
 'queue_connection' => env('EMAIL_LOG_QUEUE_CONNECTION', 'sync'),
 'queue' => env('EMAIL_LOG_QUEUE', null),
 
+//the automatic cleanup (php artisan email-log:prune), off unless a limit is set: the largest size
+//of the log in MB (the oldest emails are deleted first), the number of days an email is kept,
+//and the time of the daily cleanup (HH:MM, in the app's timezone); see "Automatic cleanup"
+'max_size_mb' => env('EMAIL_LOG_MAX_SIZE_MB'),
+'max_age_days' => env('EMAIL_LOG_MAX_AGE_DAYS'),
+'prune_time' => env('EMAIL_LOG_PRUNE_TIME', '00:00'),
+
 //required: the middlewares that protect the WEB routes (separate several by comma);
 //until they are set, the pages answer 404
 'access_middleware' => env('EMAIL_LOG_ACCESS_MIDDLEWARE',null),
@@ -167,6 +174,32 @@ EMAIL_LOG_QUEUE=email-log
 A queue worker then has to run for that connection and queue; until it does, the files stay on the disk. A folder that can't be deleted is reported through Laravel's error handling (your log file, or an error tracker such as Sentry), and the others are still deleted. A folder whose name isn't a plain folder name (for example `x/..`) is never deleted; a warning is written to your log instead.
 
 Without a queue, deleting a very large number of emails with attachments can run into your server's time limit for a request. Delete in smaller steps (older dates first) in that case, or use a queue.
+
+## Automatic cleanup
+
+The package can keep the log from growing forever. Set one or both limits in your `.env` file, for example:
+
+```
+EMAIL_LOG_MAX_SIZE_MB=500
+EMAIL_LOG_MAX_AGE_DAYS=365
+```
+
+- **`EMAIL_LOG_MAX_SIZE_MB`:** when the log is larger than this, the oldest emails are deleted until it fits again. Emails of any age are kept as long as there's room.
+- **`EMAIL_LOG_MAX_AGE_DAYS`:** emails logged more than this many days ago are deleted.
+
+Both are whole numbers. Without them, or with `0`, nothing is deleted. With both, the age limit applies first, then the size limit.
+
+**When:** the cleanup runs once a day, at midnight in your app's timezone. For another time, set `EMAIL_LOG_PRUNE_TIME`, for example `EMAIL_LOG_PRUNE_TIME=03:30`. It runs through Laravel's scheduler, so your server needs the usual cron entry that runs `php artisan schedule:run` every minute ([Laravel docs](https://laravel.com/docs/scheduling#running-the-scheduler)); `php artisan schedule:list` shows it. You can also run it yourself at any time, and it tells you what it deleted:
+
+```bash
+php artisan email-log:prune
+```
+
+**The size** is the size of the emails' data in the log: addresses, subject, body, headers and the list of attachments. The attachments themselves are on the attachment disk and don't count, and neither do the Mailgun events, which are small. The database's own files can be larger than this, because of indexes and space it keeps after deleting. The cleanup works out each email's size itself; the first time it runs with `EMAIL_LOG_MAX_SIZE_MB`, it does that for all the emails already in the log, so that run takes longer.
+
+**What is deleted** is the same as with "Delete old emails" above: the emails, their events and their attachment folders (by the job, immediately or on your queue), in batches of up to 500, with an `EmailsDeleted` event after each batch.
+
+**Events of unknown emails**, which are kept when `EMAIL_LOG_MAILGUN_FILTER_UNKNOWN_EMAILS=false`, are deleted by the age limit. The size limit doesn't count them and leaves them alone. To remove them yourself: `EmailLogEvent::whereDoesntHave('email')->delete();`
 
 ## Sizes and limits
 

@@ -2,6 +2,18 @@
 
 Upgrade notes for every release, newest first. Which version to use for which Laravel version is listed in the [README](README.md).
 
+## Upgrade from 10.3.2 to 10.4.0 - AUTOMATIC CLEANUP, NEW MIGRATION
+
+The log can now be cleaned up automatically: by size, by age, or both (see "Automatic cleanup" in the [README](README.md#automatic-cleanup)). Nothing is deleted unless you set a limit. When upgrading:
+
+- **Run the new migration:** `php artisan migrate`. It adds a `size` column to the `email_log` table. It only adds the column, so it's quick; the cleanup works out the sizes itself.
+- **To use the cleanup**, set `EMAIL_LOG_MAX_SIZE_MB`, `EMAIL_LOG_MAX_AGE_DAYS` or both in your `.env` file, and optionally `EMAIL_LOG_PRUNE_TIME` (midnight by default). It runs through Laravel's scheduler, which needs the `php artisan schedule:run` cron entry. The first run with `EMAIL_LOG_MAX_SIZE_MB` works out the size of every email already in the log, so it takes longer than the next ones.
+- **If you cache your config** (`php artisan config:cache`), run it again after changing `.env`.
+- If you published the config file, the defaults apply without changes. To set the cleanup there, add the three settings shown in the README.
+- **API:** the single-email response now includes `size`, in bytes (`null` until the cleanup has worked it out).
+- **`EmailsDeleted`** is now also fired by the automatic cleanup, once per batch.
+- If you use queues, restart your queue workers after upgrading.
+
 ## Upgrade from 10.3.1 to 10.3.2 - BUG FIX
 
 Opening an email without attachments, on its page or through the API, caused a PHP deprecation notice: "explode(): Passing null to parameter #2 ($string) of type string is deprecated". PHP 9 would turn it into an error, and the page would fail. This is fixed ([#18](https://github.com/dmcbrn/laravel-email-database-log/issues/18)). No migrations; nothing to do when upgrading.
