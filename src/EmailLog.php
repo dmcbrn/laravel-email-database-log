@@ -51,6 +51,7 @@ class EmailLog extends Model
         'date' => 'datetime',
         'inline_attachments' => 'array',
         'skipped_attachments' => 'array',
+        'size' => 'integer',
     ];
 
     /**

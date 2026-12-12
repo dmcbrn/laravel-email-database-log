@@ -10,6 +10,12 @@ return [
     //attachments of deleted emails); "sync" runs it immediately
     'queue_connection' => env('EMAIL_LOG_QUEUE_CONNECTION', 'sync'),
     'queue' => env('EMAIL_LOG_QUEUE', null),
+    //the automatic cleanup (php artisan email-log:prune), off unless a limit is set: the largest size
+    //of the log in MB (the oldest emails are deleted first), the number of days an email is kept,
+    //and the time of the daily cleanup (HH:MM, in the app's timezone)
+    'max_size_mb' => env('EMAIL_LOG_MAX_SIZE_MB'),
+    'max_age_days' => env('EMAIL_LOG_MAX_AGE_DAYS'),
+    'prune_time' => env('EMAIL_LOG_PRUNE_TIME', '00:00'),
     'access_middleware' => env('EMAIL_LOG_ACCESS_MIDDLEWARE',null),
     'access_middleware_api' => env('EMAIL_LOG_ACCESS_MIDDLEWARE_API',null),
     'routes_prefix' => env('EMAIL_LOG_ROUTES_PREFIX',''),

@@ -3,8 +3,8 @@
 namespace Dmcbrn\LaravelEmailDatabaseLog\LaravelEvents;
 
 /**
- * Fired after "Delete old emails" (on the page or through the API) deleted a batch of emails,
- * once per batch of up to 500 emails.
+ * Fired after "Delete old emails" (on the page or through the API) or the automatic cleanup
+ * (php artisan email-log:prune) deleted a batch of emails, once per batch of up to 500 emails.
  */
 class EmailsDeleted
 {
