@@ -303,6 +303,27 @@ class EmailLogPagesTest extends TestCase
             ->assertJsonPath('email.messageId', $log->messageId);
     }
 
+    public function test_an_email_without_attachments_is_shown_without_deprecation_notices()
+    {
+        // Issue #18: for an email without attachments, the attachments column is NULL, and it was
+        // passed to explode() as it was. That's a deprecation notice on PHP 8.1 and newer, and an
+        // error in PHP 9. A deprecation notice doesn't make a test fail, so this test collects them.
+        $log = $this->sendEmail('No attachments here');
+        $this->assertNull($log->attachments);
+
+        $deprecations = $this->deprecationsInPackageCode(function () use ($log) {
+            $this->get(route('email-log.show', ['id' => $log->id]))
+                ->assertOk()
+                ->assertSee('No attachments here');
+
+            $this->getJson(route('api.email-log.show', ['id' => $log->id]))
+                ->assertOk()
+                ->assertJsonCount(0, 'email.attachments');
+        });
+
+        $this->assertSame([], $deprecations);
+    }
+
     public function test_the_api_returns_dates_in_iso_8601_format()
     {
         $log = $this->sendEmail('Dated email');
@@ -426,5 +447,40 @@ class EmailLogPagesTest extends TestCase
         $this->getJson(route('api.email-log') . '?filterEmail=&filterSubject=&per_page=')
             ->assertOk()
             ->assertJsonPath('total', 1);
+    }
+
+    /**
+     * The deprecation notices raised in the package's own code (src/) while $callback runs.
+     * Notices from Laravel or other packages are left out, so a new PHP version can't make
+     * this fail because of someone else's code. Every other error goes to the error handler
+     * that was there before, as usual.
+     *
+     * @param  callable  $callback
+     * @return array
+     */
+    private function deprecationsInPackageCode(callable $callback)
+    {
+        $sourceFolder = realpath(__DIR__ . '/../../src') . DIRECTORY_SEPARATOR;
+        $deprecations = [];
+
+        $previousHandler = set_error_handler(function ($level, $message, $file = '', $line = 0) use ($sourceFolder, &$deprecations, &$previousHandler) {
+            if ($level === E_DEPRECATED || $level === E_USER_DEPRECATED) {
+                if (strpos((string) realpath($file), $sourceFolder) === 0) {
+                    $deprecations[] = $message . ' in ' . $file . ':' . $line;
+                }
+
+                return true;
+            }
+
+            return $previousHandler ? $previousHandler($level, $message, $file, $line) : false;
+        });
+
+        try {
+            $callback();
+        } finally {
+            restore_error_handler();
+        }
+
+        return $deprecations;
     }
 }

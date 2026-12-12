@@ -183,7 +183,7 @@ class EmailLogController extends Controller {
         $attachments = collect();
 
         //check if there are any attachments
-        $attachmentsArray = array_filter(explode(', ',$email->attachments));
+        $attachmentsArray = array_filter(explode(', ', (string) $email->attachments));
         if(count($attachmentsArray) > 0) {
             //set up new $email->attachments values
             foreach($attachmentsArray as $key => $attachment) {
